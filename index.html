@@ -30,7 +30,7 @@
             opacity: 0;
             animation: floatAnim var(--duration) cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
             animation-delay: var(--delay);
-            /* 这里增加了发光朦胧感，不改变原本花的形状 */
+            /* 发光朦胧感，不改变原本花的形状 */
             filter: drop-shadow(0 0 10px currentColor) drop-shadow(0 0 20px currentColor);
         }
 
@@ -43,7 +43,7 @@
                 opacity: 0.3; 
             }
             100% { 
-                /* 这里保留了花的缩放效果，不改变原本花的形状 */
+                /* 保留了花的缩放和旋转效果 */
                 transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(var(--scale-end)); 
                 opacity: 0.05; 
             }
@@ -88,12 +88,68 @@
 
         .fade-in { animation: fadeIn 1.2s forwards; opacity: 0; }
         @keyframes fadeIn { to { opacity: 1; } }
+
+        /* ---------------- 音乐控制按钮样式 ---------------- */
+        .music-control {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 100;
+            cursor: pointer;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: rgba(20, 20, 25, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .music-control:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        .music-icon {
+            opacity: 0.6;
+            transition: opacity 0.3s;
+        }
+        .music-control:hover .music-icon {
+            opacity: 1;
+        }
+        /* 旋转动画 */
+        .rotating { 
+            animation: rotate 4s linear infinite; 
+            opacity: 0.9;
+        }
+        .paused-anim {
+            animation-play-state: paused;
+            opacity: 0.4;
+        }
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        /* -------------------------------------------------- */
     </style>
 </head>
 <body class="flex flex-col items-center justify-center p-4">
 
     <div id="floating-bg"></div>
     
+    <div id="music-btn" class="music-control" onclick="toggleMusic()" title="播放/暂停背景音乐">
+        <svg id="music-svg" class="music-icon paused-anim rotating" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e5e5e5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+    </div>
+    
+    <audio id="bgm" src="东韵Dongyun - 【古琴】天地缓缓.mp3" loop preload="auto"></audio>
+
     <div id="app" class="max-w-md w-full relative z-10 py-6">
 
         <div id="start-section" class="fade-in text-center py-20">
@@ -166,7 +222,6 @@
             const colors = ['#34a853', '#ea4335', '#fbbc05', '#f1f3f4', '#38bdf8']; 
             const flowerCount = 30; 
             
-            /* 这里保留了原本花的形状 SVG */
             const svgFlower = `
                 <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
                     <g fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="0.5">
@@ -209,6 +264,21 @@
         
         window.onload = initFloatingBackground;
 
+        /* ---------------- 音乐控制逻辑 ---------------- */
+        const bgm = document.getElementById('bgm');
+        const musicSvg = document.getElementById('music-svg');
+
+        function toggleMusic() {
+            if (bgm.paused) {
+                bgm.play();
+                musicSvg.classList.remove('paused-anim');
+            } else {
+                bgm.pause();
+                musicSvg.classList.add('paused-anim');
+            }
+        }
+
+        /* ---------------- 答题与流程控制逻辑 ---------------- */
         const questions = [
             { 
                 q: "假如你是一颗水果，你觉得自己更像是？", 
@@ -312,12 +382,10 @@
             }
         ];
 
-        // 统一生成几何风 MBTI 小人的模板函数，包含专属动效图层
         function createPolyAvatar(c1, c2, c3, c4, symbolPath, shadowColor, element) {
             let innerSvg = '';
             
             if (element === '木') {
-                // 几何生长的树木
                 innerSvg = `
                 <g style="transform-origin: 50px 90px;">
                     <animateTransform attributeName="transform" type="scale" values="0.95 1; 1 1.05; 0.95 1" dur="3s" repeatCount="indefinite" />
@@ -325,40 +393,32 @@
                     <polygon points="50,60 55,60 55,90 50,90" fill="#5D4037" />
                     <polygon points="50,40 20,70 80,70" fill="${c3}" />
                     <polygon points="50,40 80,70 50,70" fill="${c4}" />
-                    
                     <polygon points="50,20 25,55 75,55" fill="${c1}" />
                     <polygon points="50,20 75,55 50,55" fill="${c2}" />
-                    
                     <polygon points="50,0 30,35 70,35" fill="${c3}" />
                     <polygon points="50,0 70,35 50,35" fill="${c4}" />
                 </g>`;
             } else if (element === '火') {
-                // 几何跳动的火焰
                 innerSvg = `
                 <g style="transform-origin: 50px 85px;">
                     <animateTransform attributeName="transform" type="scale" values="1 1; 1.05 1.15; 0.95 0.9; 1 1" dur="0.8s" repeatCount="indefinite" />
                     <polygon points="50,10 75,65 50,85 25,65" fill="${c1}" />
                     <polygon points="50,10 75,65 50,85" fill="${c2}" />
-                    
                     <polygon points="50,35 65,70 50,85 35,70" fill="${c3}" />
                     <polygon points="50,35 65,70 50,85" fill="${c4}" />
-                    
                     <polygon points="50,55 55,75 50,85 45,75" fill="#ffeb3b" opacity="0.8"/>
                 </g>`;
             } else if (element === '土') {
-                // 几何山脉
                 innerSvg = `
                 <g>
                     <polygon points="70,30 100,90 40,90" fill="${c3}" />
                     <polygon points="70,30 100,90 70,90" fill="${c4}" />
                     <polygon points="70,30 80,50 60,50" fill="#ffffff" opacity="0.8" />
-                    
                     <polygon points="35,40 75,90 -5,90" fill="${c1}" />
                     <polygon points="35,40 75,90 35,90" fill="${c2}" />
                     <polygon points="35,40 45,52.5 25,52.5" fill="#ffffff" opacity="0.9" />
                 </g>`;
             } else if (element === '水') {
-                // 几何下落的水滴与涟漪
                 innerSvg = `
                 <g>
                     <g>
@@ -376,7 +436,6 @@
                     </ellipse>
                 </g>`;
             } else if (element === '金') {
-                // 几何悬浮结晶
                 innerSvg = `
                 <g>
                     <animateTransform attributeName="transform" type="translate" values="0 -5; 0 5; 0 -5" dur="3s" repeatCount="indefinite" />
@@ -384,7 +443,6 @@
                     <polygon points="50,15 80,50 50,50" fill="${c2}" />
                     <polygon points="50,85 80,50 50,50" fill="${c4}" />
                     <polygon points="50,85 20,50 50,50" fill="${c3}" />
-                    
                     <polygon points="50,30 65,50 50,70 35,50" fill="#ffffff" opacity="0.6"/>
                     <polygon points="50,30 65,50 50,50" fill="#ffffff" opacity="0.8"/>
                 </g>`;
@@ -470,6 +528,13 @@
             document.getElementById('start-section').classList.add('hidden');
             document.getElementById('quiz-section').classList.remove('hidden');
             renderQuestion();
+
+            // 用户点击“点燃沉香”后，自动尝试播放音乐
+            if (bgm.paused) {
+                bgm.play().then(() => {
+                    musicSvg.classList.remove('paused-anim');
+                }).catch((e) => console.log("自动播放被浏览器拦截，请手动点击音乐按钮播放"));
+            }
         }
 
         function renderQuestion() {
@@ -515,7 +580,6 @@
             document.getElementById('eng-name').innerText = scentData[winner].eng;
             document.getElementById('eng-name').className = `text-xl font-thin tracking-[0.3em] block uppercase glow-${winner}`;
             
-            // 写入夸奖语录和简介
             document.getElementById('poster-compliment').innerText = scentData[winner].compliment;
             document.getElementById('poster-desc').innerText = scentData[winner].desc;
             document.getElementById('scent-suggestion').innerHTML = scentData[winner].suggestion.replace(/\n/g, '<br><br>');
@@ -531,11 +595,11 @@
             const winnerColor = colors[element];
 
             const decorationSvgs = {
-                "木": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjMzRhODUzIiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjMjU3ZTNmIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw4MCAyNSBMODAgNzUgTDUwIDkwIEwyMCA3NSBMMjAgMjUgeiIvPjxwYXRoIGQ9Ik01MCAzMCBMODAgNDUgTDUwID60IEwyMCA0NSB6IiBmaWxsPSIjMzRhODUzIi8+PC9nPjwvc3ZnPg==`, 
-                "火": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjZWE0MzM1IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjYjA2NTMwIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw2MCAzMCBMODAgNDAgTDcwIDU1IEw5MCA3MCBMODAgODAgTDYwIDc1IEw5MCA5MCBMNDAgNzUgTDIwIDgwIEwxMCA3MCBMMzAgNTUgTDIwIDQwIEw0MCAzMCB6Ii8+PHBhdGggZD0iTTUwIDQwIEw2MCA1MCBMNTAgNjAgTDQwIDUwIHoiIGZpbGw9IiNmNjgYMWUiLz48L2c+PC9zdmc+`, 
+                "木": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjMzRhODUzIiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjMjU3ZTNmIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw4MCAyNSBMODAgNzUgTDUwIDkwIEwyMCA3NSBMMjAgMjUgeiIvPjxwYXRoIGQ9Ik01MCAzMCBMODAgNDUgTDUwIDYwIEwyMCA0NSB6IiBmaWxsPSIjMzRhODUzIi8+PC9nPjwvc3ZnPg==`, 
+                "火": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjZWE0MzM1IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjYjA2NTMwIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw2MCAzMCBMODAgNDAgTDcwIDU1IEw5MCA3MCBMODAgODAgTDYwIDc1IEw1MCA5MCBMNDAgNzUgTDIwIDgwIEwxMCA3MCBMMzAgNTUgTDIwIDQwIEw0MCAzMCB6Ii8+PHBhdGggZD0iTTUwIDQwIEw2MCA1MCBMNTAgNjAgTDQwIDUwIHoiIGZpbGw9IiNmNjgYMWUiLz48L2c+PC9zdmc+`, 
                 "土": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjZmJiYzA1IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjYjBjMDEwIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTMwIDIwIEw3MCAyMCBMOTAgNDAgTDkwIDgwIEw3MCA5MCBMMzAgOTAgTDEwIDgwIEwxMCA0MCB6Ii8+PHBhdGggZD0iTTMwIDQwIEw3MCA0MCBMODAgNTAgTDgwIDYwIEw3MCA3MCBMMzAgNzAgTDIwIDYwIEwyMCA5MCB6IiBmaWxsPSIjZmJiYzA1Ii8+PC9nPjwvc3ZnPg==`, 
                 "金": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjZjFmM2Y0IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjNmI3MjgwIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTMwIDEwIEw3MCAxMCBMODAgMjAgTDgwIDMwIEw3MCA0MCBMMzAgNDAgTDIwIDMwIEwyMCAyMCB6Ii8+PHBhdGggZD0iTTMwIDUwIEw3MCA1MCBMODAgNjAgTDgwIDcwIEw3MCA4MCBMMzAgODAgTDIwIDcwIEwyMCA2MCB6IiBmaWxsPSIjZjFmM2Y0Ii8+PC9nPjwvc3ZnPg==`, 
-                "水": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjMzhiZGY4IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjMWUzYThhIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw4MCAzMCBMODAgNzAgTDUwIDkwIEwyMCA3NSBMMjAgMzAgeiIvPjxwYXRoIGQ9Ik01MCAzMCBMNzAgNDAgTDcwIDUwIEw1MCA2MCBMMzAgNTAgTDMwIDQwIHoiIGZpbGw9IiMzOGJkZjgiLz48L2c+PC9zdmc+`
+                "水": `data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSIjMzhiZGY4IiBmaWxsLW9wYWNpdHk9IjAuNCIgc3Ryb2tlPSIjMWUzYThhIiBzdHJva2Utd2lkdGg9IjAuNSI+PHBhdGggZD0iTTUwIDEwIEw4MCAzMCBMODAgNzAgTDUwIDkwIEwyMCA3MCBMMjAgMzAgeiIvPjxwYXRoIGQ9Ik01MCAzMCBMNzAgNDAgTDcwIDUwIEw1MCA2MCBMMzAgNTAgTDMwIDQwIHoiIGZpbGw9IiMzOGJkZjgiLz48L2c+PC9zdmc+`
             };
 
             for(let i=0; i<6; i++) {
